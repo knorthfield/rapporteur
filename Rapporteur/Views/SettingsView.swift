@@ -10,13 +10,23 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Repositories") {
+                Section {
                     ForEach(store.favourites) { repository in
-                        RepositoryRow(repository: repository)
+                        if repository.canPush {
+                            NavigationLink { LabelListView(repository: repository) } label: {
+                                RepositoryRow(repository: repository)
+                            }
+                        } else {
+                            RepositoryRow(repository: repository)
+                        }
                     }
                     .onDelete { store.removeFavourites(at: $0) }
                     .onMove { store.moveFavourites(from: $0, to: $1) }
                     NavigationLink("Add a repository") { RepositoryPickerView() }
+                } header: {
+                    Text("Repositories")
+                } footer: {
+                    Text("Tap a repository to choose its labels.")
                 }
 
                 if !store.outbox.isEmpty {

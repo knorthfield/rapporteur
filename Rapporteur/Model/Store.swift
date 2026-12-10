@@ -9,6 +9,8 @@ final class Store {
         var currentRepositoryName: String?
         var labels: [String: [Label]] = [:]
         var outbox: [PendingIssue] = []
+        /// Optional, because the files of version 1.0 do not have it.
+        var hiddenLabels: [String: Set<String>]?
     }
 
     private(set) var isSignedIn: Bool
@@ -16,6 +18,8 @@ final class Store {
     private(set) var currentRepository: Repository?
     /// The labels of each favourite, by the repository's full name.
     private(set) var labels: [String: [Label]]
+    /// The names of the labels that show no chip, by the repository's full name.
+    private(set) var hiddenLabels: [String: Set<String>]
     private(set) var outbox: [PendingIssue]
     /// The newest issue that GitHub accepted, for the confirmation on the entry screen.
     private(set) var lastCreatedIssue: CreatedIssue?
@@ -36,12 +40,13 @@ final class Store {
         currentRepository = saved.favourites.first { $0.fullName == saved.currentRepositoryName } ?? saved.favourites.first
         labels = saved.labels
         outbox = saved.outbox
+        hiddenLabels = saved.hiddenLabels ?? [:]
         isSignedIn = keychain.readToken() != nil
     }
 
     private func save() {
         let saved = Saved(favourites: favourites, currentRepositoryName: currentRepository?.fullName,
-                          labels: labels, outbox: outbox)
+                          labels: labels, outbox: outbox, hiddenLabels: hiddenLabels)
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(saved).write(to: fileURL, options: .atomic)
     }
@@ -94,7 +99,10 @@ final class Store {
     }
 
     func removeFavourites(at offsets: IndexSet) {
-        for index in offsets { labels[favourites[index].fullName] = nil }
+        for index in offsets {
+            labels[favourites[index].fullName] = nil
+            hiddenLabels[favourites[index].fullName] = nil
+        }
         favourites.remove(atOffsets: offsets)
         if let current = currentRepository, !favourites.contains(current) { currentRepository = favourites.first }
         save()
@@ -122,6 +130,21 @@ final class Store {
               let fresh = try? await withToken({ try await client.labels(repositoryFullName: repository.fullName, token: $0) }),
               favourites.contains(repository) else { return }
         labels[repository.fullName] = fresh
+        save()
+    }
+
+    /// The labels that show as chips on the entry screen.
+    func visibleLabels(of repository: Repository) -> [Label] {
+        let hidden = hiddenLabels[repository.fullName] ?? []
+        return (labels[repository.fullName] ?? []).filter { !hidden.contains($0.name) }
+    }
+
+    func setLabel(_ label: Label, of repository: Repository, isShown: Bool) {
+        if isShown {
+            hiddenLabels[repository.fullName]?.remove(label.name)
+        } else {
+            hiddenLabels[repository.fullName, default: []].insert(label.name)
+        }
         save()
     }
 

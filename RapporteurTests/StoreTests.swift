@@ -100,5 +100,40 @@ extension NetworkStubbed {
             await store.refreshLabels(of: app)
             #expect(store.labels["octo/app"] == [Label(name: "bug", color: "d73a4a")])
         }
+
+        @Test func hidesALabelAndShowsItAgain() async {
+            let first = store { _ in (200, #"[{"name":"bug","color":"d73a4a"},{"name":"idea","color":"a2eeef"}]"#) }
+            let app = Repository(fullName: "octo/app", isPrivate: false, canPush: true)
+            let bug = Label(name: "bug", color: "d73a4a")
+            let idea = Label(name: "idea", color: "a2eeef")
+            first.addFavourite(app)
+            await first.refreshLabels(of: app)
+
+            first.setLabel(bug, of: app, isShown: false)
+            #expect(first.visibleLabels(of: app) == [idea])
+
+            let second = store { _ in (200, "[]") }
+            #expect(second.visibleLabels(of: app) == [idea])
+            second.setLabel(bug, of: app, isShown: true)
+            #expect(second.visibleLabels(of: app) == [bug, idea])
+        }
+
+        @Test func forgetsTheHiddenLabelsOfARemovedFavourite() {
+            let store = store { _ in (200, "[]") }
+            let app = Repository(fullName: "octo/app", isPrivate: false, canPush: false)
+            store.addFavourite(app)
+            store.setLabel(Label(name: "bug", color: "d73a4a"), of: app, isShown: false)
+            store.removeFavourites(at: [0])
+            #expect(store.hiddenLabels.isEmpty)
+        }
+
+        @Test func loadsAFileOfVersion1_0() throws {
+            let saved = #"{"favourites":[{"fullName":"octo/app","isPrivate":false,"canPush":true}],"currentRepositoryName":"octo/app","labels":{},"outbox":[]}"#
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(saved.utf8).write(to: fileURL)
+            let store = store { _ in (200, "[]") }
+            #expect(store.favourites.map(\.fullName) == ["octo/app"])
+            #expect(store.hiddenLabels.isEmpty)
+        }
     }
 }

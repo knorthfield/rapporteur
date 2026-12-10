@@ -34,7 +34,7 @@ struct ComposeView: View {
             Spacer(minLength: 0)
             HStack(spacing: 12) {
                 if let repository = store.currentRepository, repository.canPush {
-                    LabelChips(labels: store.labels[repository.fullName] ?? [], selection: $selectedLabels)
+                    LabelChips(labels: store.visibleLabels(of: repository), selection: $selectedLabels)
                 }
                 Spacer(minLength: 0)
                 Button("Send", systemImage: "arrow.up", action: send)
@@ -52,9 +52,8 @@ struct ComposeView: View {
         .simultaneousGesture(repositorySwipe)
         .sensoryFeedback(.success, trigger: sentCount)
         .onAppear { focus = .title }
-        .onChange(of: store.currentRepository) {
-            let names = store.currentRepository.flatMap { store.labels[$0.fullName] }?.map(\.name) ?? []
-            selectedLabels.formIntersection(names)
+        .onChange(of: visibleLabelNames) {
+            selectedLabels.formIntersection(visibleLabelNames)
         }
         .sheet(isPresented: $showsSettings, onDismiss: { focus = .title }) {
             SettingsView(edit: edit)
@@ -127,6 +126,10 @@ struct ComposeView: View {
         let exit: Edge = entry == .trailing ? .leading : .trailing
         return .asymmetric(insertion: .move(edge: entry).combined(with: .opacity),
                            removal: .move(edge: exit).combined(with: .opacity))
+    }
+
+    private var visibleLabelNames: [String] {
+        store.currentRepository.map { store.visibleLabels(of: $0).map(\.name) } ?? []
     }
 
     private var trimmedTitle: String {
