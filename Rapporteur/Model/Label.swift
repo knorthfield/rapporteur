@@ -13,6 +13,13 @@ struct Label: Codable, Hashable, Identifiable, Sendable {
         return (Double(value >> 16 & 0xFF) / 255, Double(value >> 8 & 0xFF) / 255, Double(value & 0xFF) / 255)
     }
 
+    /// The colour as GitHub wants it for a new label.
+    static func hex(of color: Color.Resolved) -> String {
+        [color.red, color.green, color.blue]
+            .map { String(format: "%02x", Int((min(max($0, 0), 1) * 255).rounded())) }
+            .joined()
+    }
+
     var needsDarkText: Bool {
         let (red, green, blue) = rgb
         return 0.299 * red + 0.587 * green + 0.114 * blue > 0.6

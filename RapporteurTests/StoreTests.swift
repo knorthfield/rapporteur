@@ -118,6 +118,34 @@ extension NetworkStubbed {
             #expect(second.visibleLabels(of: app) == [bug, idea])
         }
 
+        @Test func makesAndDeletesALabel() async throws {
+            let store = store { request in
+                request.httpMethod == "DELETE" ? (204, "") : (201, #"{"name":"idea","color":"a2eeef"}"#)
+            }
+            let app = Repository(fullName: "octo/app", isPrivate: false, canPush: true)
+            let idea = Label(name: "idea", color: "a2eeef")
+
+            try await store.createLabel(name: "idea", color: "a2eeef", in: app)
+            #expect(store.labels["octo/app"] == [idea])
+
+            store.setLabel(idea, of: app, isShown: false)
+            try await store.deleteLabel(idea, in: app)
+            #expect(store.labels["octo/app"] == [])
+            #expect(store.hiddenLabels["octo/app"] == [])
+        }
+
+        @Test func keepsALabelThatGitHubDidNotDelete() async throws {
+            let store = store { request in
+                request.httpMethod == "DELETE" ? (404, #"{"message":"Not Found"}"#) : (201, #"{"name":"idea","color":"a2eeef"}"#)
+            }
+            let app = Repository(fullName: "octo/app", isPrivate: false, canPush: true)
+            try await store.createLabel(name: "idea", color: "a2eeef", in: app)
+            await #expect(throws: GitHubError.refused("Not Found")) {
+                try await store.deleteLabel(Label(name: "idea", color: "a2eeef"), in: app)
+            }
+            #expect(store.labels["octo/app"]?.count == 1)
+        }
+
         @Test func forgetsTheHiddenLabelsOfARemovedFavourite() {
             let store = store { _ in (200, "[]") }
             let app = Repository(fullName: "octo/app", isPrivate: false, canPush: false)

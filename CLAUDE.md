@@ -13,7 +13,7 @@ taps label chips, sends, and the screen clears for the next issue.
 - All sends go through the outbox (`Store.send` → `sendOutbox`). A network or server problem
   keeps the issue. A GitHub refusal marks it. A 401 signs the user out and keeps the outbox.
 - `Rapporteur/Views/`: `ComposeView` (entry screen), `LabelChips`, `SignInView`, `SettingsView`,
-  `RepositoryPickerView`.
+  `RepositoryPickerView`, `LabelListView` (show, hide, make and delete the labels of a repository).
 - The model type `Label` has the same name as `SwiftUI.Label`. In views, write `SwiftUI.Label`
   for the SwiftUI type, or use `Button(_:systemImage:)`.
 

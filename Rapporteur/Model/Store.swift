@@ -148,6 +148,25 @@ final class Store {
         save()
     }
 
+    /// Makes the label in the GitHub repository.
+    func createLabel(name: String, color: String, in repository: Repository) async throws {
+        let label = try await withToken {
+            try await client.createLabel(name: name, color: color, repositoryFullName: repository.fullName, token: $0)
+        }
+        labels[repository.fullName, default: []].append(label)
+        save()
+    }
+
+    /// Deletes the label from the GitHub repository. GitHub also removes it from all issues.
+    func deleteLabel(_ label: Label, in repository: Repository) async throws {
+        try await withToken {
+            try await client.deleteLabel(name: label.name, repositoryFullName: repository.fullName, token: $0)
+        }
+        labels[repository.fullName]?.removeAll { $0.name == label.name }
+        hiddenLabels[repository.fullName]?.remove(label.name)
+        save()
+    }
+
     // MARK: Outbox
 
     func send(_ issue: PendingIssue) async {
