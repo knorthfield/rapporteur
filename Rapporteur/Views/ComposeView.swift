@@ -13,6 +13,8 @@ struct ComposeView: View {
     @State private var sentCount = 0
     @State private var isClearing = false
     @State private var showsSettings = false
+    @State private var edgeWhereNextRepositoryEnters: Edge = .trailing
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focus: Field?
 
     var body: some View {
@@ -83,6 +85,8 @@ struct ComposeView: View {
                             .font(.caption.bold())
                     }
                 }
+                .id(current.fullName)
+                .transition(repositoryTransition)
             } else {
                 Button("Add a repository") { showsSettings = true }
                     .font(.headline)
@@ -110,8 +114,19 @@ struct ComposeView: View {
         DragGesture(minimumDistance: 40).onEnded { drag in
             let distance = drag.translation
             guard abs(distance.width) > abs(distance.height) * 2 else { return }
-            store.selectNeighbour(distance.width < 0 ? 1 : -1)
+            let step = distance.width < 0 ? 1 : -1
+            edgeWhereNextRepositoryEnters = step > 0 ? .trailing : .leading
+            withAnimation(.smooth(duration: 0.25)) { store.selectNeighbour(step) }
         }
+    }
+
+    /// The repository name slides in the direction of the swipe.
+    private var repositoryTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let entry = edgeWhereNextRepositoryEnters
+        let exit: Edge = entry == .trailing ? .leading : .trailing
+        return .asymmetric(insertion: .move(edge: entry).combined(with: .opacity),
+                           removal: .move(edge: exit).combined(with: .opacity))
     }
 
     private var trimmedTitle: String {
