@@ -30,7 +30,7 @@ struct ComposeView: View {
             .offset(y: isClearing ? -60 : 0)
             .opacity(isClearing ? 0 : 1)
             Spacer(minLength: 0)
-            HStack {
+            HStack(spacing: 12) {
                 if let repository = store.currentRepository, repository.canPush {
                     LabelChips(labels: store.labels[repository.fullName] ?? [], selection: $selectedLabels)
                 }
@@ -40,11 +40,12 @@ struct ComposeView: View {
                     .fontWeight(.bold)
                     .buttonStyle(.glassProminent)
                     .buttonBorderShape(.circle)
-                    .controlSize(.large)
+                    .controlSize(.extraLarge)
                     .disabled(!canSend)
             }
         }
         .padding()
+        .background(Color(.systemGroupedBackground))
         .contentShape(Rectangle())
         .simultaneousGesture(repositorySwipe)
         .sensoryFeedback(.success, trigger: sentCount)

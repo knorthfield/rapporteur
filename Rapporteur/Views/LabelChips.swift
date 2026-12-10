@@ -1,31 +1,51 @@
 import SwiftUI
 
-/// The labels of a repository in their GitHub colours. A tap selects or deselects a label.
+/// The labels of a repository in one glass capsule. A tap selects or deselects a label.
 struct LabelChips: View {
     let labels: [Label]
     @Binding var selection: Set<String>
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(labels) { label in
-                    let isSelected = selection.contains(label.name)
-                    Button {
-                        if isSelected { selection.remove(label.name) } else { selection.insert(label.name) }
-                    } label: {
-                        Text(label.name)
-                            .font(.subheadline.weight(.medium))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .foregroundStyle(isSelected ? (label.needsDarkText ? Color.black : Color.white) : Color.primary)
-                            .background(label.fillColor.opacity(isSelected ? 1 : 0.15), in: .capsule)
-                            .overlay(Capsule().strokeBorder(label.fillColor, lineWidth: 1))
+        if !labels.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 2) {
+                    ForEach(labels) { label in
+                        chip(for: label)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
+                .padding(4)
             }
+            .scrollIndicators(.hidden)
+            .clipShape(.capsule)
+            .glassEffect(.regular, in: .capsule)
+            .animation(.smooth, value: selection)
         }
-        .scrollIndicators(.hidden)
+    }
+
+    @ViewBuilder
+    private func chip(for label: Label) -> some View {
+        let isSelected = selection.contains(label.name)
+        Button {
+            if isSelected { selection.remove(label.name) } else { selection.insert(label.name) }
+        } label: {
+            HStack(spacing: 6) {
+                if !isSelected {
+                    Circle()
+                        .fill(label.fillColor)
+                        .frame(width: 8, height: 8)
+                }
+                Text(label.name)
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .foregroundStyle(isSelected ? AnyShapeStyle(label.needsDarkText ? Color.black : Color.white)
+                                        : AnyShapeStyle(.secondary))
+            .contentShape(.capsule)
+            .glassEffect(isSelected ? .regular.tint(label.fillColor).interactive() : .identity, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
