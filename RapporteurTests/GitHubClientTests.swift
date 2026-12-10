@@ -63,6 +63,25 @@ extension NetworkStubbed {
             #expect(try await client.labels(repositoryFullName: "octo/app", token: "t") == [Label(name: "bug", color: "d73a4a")])
         }
 
+        @Test func createsALabel() async throws {
+            let client = StubURLProtocol.client { _ in (201, #"{"name":"idea","color":"a2eeef","description":null}"#) }
+            let label = try await client.createLabel(name: "idea", color: "a2eeef", repositoryFullName: "octo/app", token: "t")
+            #expect(label == Label(name: "idea", color: "a2eeef"))
+            let request = StubURLProtocol.requests[0]
+            #expect(request.httpMethod == "POST")
+            #expect(request.url?.absoluteString == "https://api.github.com/repos/octo/app/labels")
+            let sent = try JSONSerialization.jsonObject(with: Data(StubURLProtocol.bodies[0].utf8)) as? [String: String]
+            #expect(sent == ["name": "idea", "color": "a2eeef"])
+        }
+
+        @Test func deletesALabelWithANameThatNeedsEncoding() async throws {
+            let client = StubURLProtocol.client { _ in (204, "") }
+            try await client.deleteLabel(name: "help wanted/ui?", repositoryFullName: "octo/app", token: "t")
+            let request = StubURLProtocol.requests[0]
+            #expect(request.httpMethod == "DELETE")
+            #expect(request.url?.absoluteString == "https://api.github.com/repos/octo/app/labels/help%20wanted%2Fui%3F")
+        }
+
         @Test func createsAnIssueWithTitleBodyAndLabels() async throws {
             let client = StubURLProtocol.client { _ in (201, #"{"number":7,"html_url":"https://github.com/octo/app/issues/7"}"#) }
             let issue = PendingIssue(repositoryFullName: "octo/app", title: "Crash", body: "On launch", labels: ["bug"])

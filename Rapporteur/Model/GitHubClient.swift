@@ -104,6 +104,20 @@ struct GitHubClient: Sendable {
         return try decode([Label].self, from: data)
     }
 
+    func createLabel(name: String, color: String, repositoryFullName: String, token: String) async throws -> Label {
+        let body = try JSONSerialization.data(withJSONObject: ["name": name, "color": color])
+        let data = try await api("POST", "/repos/\(repositoryFullName)/labels", token: token, body: body)
+        return try decode(Label.self, from: data)
+    }
+
+    /// GitHub also removes the label from all issues of the repository.
+    func deleteLabel(name: String, repositoryFullName: String, token: String) async throws {
+        var allowedInAPathSegment = CharacterSet.urlPathAllowed
+        allowedInAPathSegment.remove("/")
+        let segment = name.addingPercentEncoding(withAllowedCharacters: allowedInAPathSegment) ?? name
+        _ = try await api("DELETE", "/repos/\(repositoryFullName)/labels/\(segment)", token: token)
+    }
+
     func createIssue(_ issue: PendingIssue, token: String) async throws -> CreatedIssue {
         var fields: [String: Any] = ["title": issue.title]
         if !issue.body.isEmpty { fields["body"] = issue.body }
